@@ -5,7 +5,7 @@ from decimal import Decimal
 
 from pydantic import BaseModel, ConfigDict, Field, computed_field
 
-from app.models import BillingMode, InvoiceStatus, ServiceType
+from app.models import BillingMode, InvoiceStatus, PaymentMethod, ServiceType
 
 
 class ORMBase(BaseModel):
@@ -195,5 +195,61 @@ class InvoiceBatchResultOut(BaseModel):
     period: str
     created: list[InvoiceOut]
     skipped: list[BatchSkippedAccount]
+
+
+# --- Оплаты (Payments) ---
+
+
+class PaymentCreate(BaseModel):
+    amount: Decimal = Field(..., gt=0, examples=["5000.00"])
+    payment_method: PaymentMethod = Field(default=PaymentMethod.KASPI)
+    reference: str | None = Field(default=None, max_length=64, examples=["KASPI-984512"])
+
+
+class PaymentOut(ORMBase):
+    id: int
+    invoice_id: int
+    amount: Decimal
+    payment_method: PaymentMethod
+    reference: str | None
+    paid_at: datetime
+
+
+class PaymentReceiptOut(BaseModel):
+    payment: PaymentOut
+    invoice_id: int
+    invoice_number: str
+    invoice_status: InvoiceStatus
+    total_amount: Decimal
+    paid_amount: Decimal
+    balance_due: Decimal
+
+
+# --- Сводная аналитика (Stats) ---
+
+
+class ServiceStatsOut(BaseModel):
+    service_type: ServiceType
+    service_title: str
+    unit: str
+    total_quantity: Decimal
+    total_amount: Decimal
+
+
+class BillingStatsOut(BaseModel):
+    period: str | None
+    accounts_total: int
+    active_accounts: int
+    meters_total: int
+    invoices_total: int
+    invoices_paid: int
+    invoices_partial: int
+    invoices_unpaid: int
+    total_billed: Decimal
+    total_paid: Decimal
+    total_debt: Decimal
+    collection_rate_percent: float
+    by_service: list[ServiceStatsOut]
+
 
 
