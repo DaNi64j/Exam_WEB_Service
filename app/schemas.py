@@ -111,3 +111,33 @@ class AccountSummaryOut(BaseModel):
     total_paid: Decimal
     balance_due: Decimal
     unpaid_invoices_count: int
+
+
+# --- Показания счётчиков (Meter Readings) ---
+
+
+class MeterReadingCreate(BaseModel):
+    meter_id: int = Field(..., ge=1)
+    period: str = Field(..., pattern=r"^\d{4}-(0[1-9]|1[0-2])$", examples=["2026-11"])
+    value: Decimal = Field(..., ge=0, examples=["132.450"])
+    reading_date: date = Field(default_factory=date.today)
+
+
+class MeterReadingOut(ORMBase):
+    id: int
+    meter_id: int
+    period: str
+    reading_date: date
+    value: Decimal
+    previous_value: Decimal
+    consumption: Decimal
+    created_at: datetime
+
+
+class LatestReadingOut(BaseModel):
+    meter_id: int
+    serial_number: str
+    service_type: ServiceType
+    last_period: str | None
+    last_value: Decimal
+
