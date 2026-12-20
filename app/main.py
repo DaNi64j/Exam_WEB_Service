@@ -7,6 +7,7 @@ from fastapi import FastAPI
 
 from app.config import settings
 from app.database import init_db
+from app.routers import accounts, meters, tariffs
 
 
 @asynccontextmanager
@@ -22,6 +23,10 @@ app = FastAPI(
     version=settings.app_version,
     lifespan=lifespan,
 )
+
+app.include_router(accounts.router, prefix=settings.api_prefix)
+app.include_router(tariffs.router, prefix=settings.api_prefix)
+app.include_router(meters.router, prefix=settings.api_prefix)
 
 
 @app.get(f"{settings.api_prefix}/health", tags=["Система"], summary="Проверка состояния сервиса")
