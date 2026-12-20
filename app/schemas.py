@@ -3,9 +3,9 @@
 from datetime import date, datetime
 from decimal import Decimal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, computed_field
 
-from app.models import BillingMode, ServiceType
+from app.models import BillingMode, InvoiceStatus, ServiceType
 
 
 class ORMBase(BaseModel):
@@ -140,4 +140,60 @@ class LatestReadingOut(BaseModel):
     service_type: ServiceType
     last_period: str | None
     last_value: Decimal
+
+
+# --- Квитанции и начисления (Invoices) ---
+
+
+class InvoiceGenerateRequest(BaseModel):
+    account_id: int = Field(..., ge=1)
+    period: str = Field(..., pattern=r"^\d{4}-(0[1-9]|1[0-2])$", examples=["2026-11"])
+
+
+class InvoiceBatchGenerateRequest(BaseModel):
+    period: str = Field(..., pattern=r"^\d{4}-(0[1-9]|1[0-2])$", examples=["2026-11"])
+
+
+class InvoiceItemOut(ORMBase):
+    id: int
+    service_type: ServiceType
+    service_title: str
+    unit: str
+    quantity: Decimal
+    rate_per_unit: Decimal
+    fixed_fee: Decimal
+    amount: Decimal
+    meter_serial: str | None
+
+
+class InvoiceOut(ORMBase):
+    id: int
+    invoice_number: str
+    account_id: int
+    period: str
+    total_amount: Decimal
+    paid_amount: Decimal
+    status: InvoiceStatus
+    issued_at: datetime
+    due_date: date
+    items: list[InvoiceItemOut] = []
+
+    @computed_field
+    @property
+    def balance_due(self) -> Decimal:
+        diff = Decimal(str(self.total_amount)) - Decimal(str(self.paid_amount))
+        return max(Decimal("0.00"), diff.quantize(Decimal("0.01")))
+
+
+class BatchSkippedAccount(BaseModel):
+    account_id: int
+    account_number: str
+    reason: str
+
+
+class InvoiceBatchResultOut(BaseModel):
+    period: str
+    created: list[InvoiceOut]
+    skipped: list[BatchSkippedAccount]
+
 
