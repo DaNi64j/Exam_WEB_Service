@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Utility Billing — Коммунальные показания и начисления</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-accent"></div>
+        <div>
+          <h1>Utility Billing</h1>
+          <p class="subtitle">Коммунальные показания и начисления · Билет №8</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <a class="btn btn-outline-light" href="/docs" target="_blank" rel="noopener">Swagger API</a>
+        <a class="btn btn-outline-light" href="/redoc" target="_blank" rel="noopener">ReDoc</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- KPI карточки -->
+    <section class="kpi-grid" aria-label="Сводные показатели">
+      <article class="kpi-card">
+        <span class="kpi-label">Лицевые счета / Счётчики</span>
+        <strong class="kpi-value" id="kpi-accounts">—</strong>
+        <span class="kpi-meta" id="kpi-meters">Загрузка...</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Начислено всего</span>
+        <strong class="kpi-value" id="kpi-billed">—</strong>
+        <span class="kpi-meta" id="kpi-invoices-count">—</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Оплачено</span>
+        <strong class="kpi-value text-success" id="kpi-paid">—</strong>
+        <div class="progress-track">
+          <div class="progress-fill" id="kpi-progress" style="width: 0%"></div>
+        </div>
+        <span class="kpi-meta" id="kpi-rate">Собираемость: 0%</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-label">Задолженность</span>
+        <strong class="kpi-value text-danger" id="kpi-debt">—</strong>
+        <span class="kpi-meta" id="kpi-unpaid">Неоплаченных квитанций: 0</span>
+      </article>
+    </section>
+
+    <!-- Навигация по разделам -->
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="invoices" role="tab">Квитанции и оплаты</button>
+      <button class="tab" data-tab="readings" role="tab">Передача показаний</button>
+      <button class="tab" data-tab="accounts" role="tab">Лицевые счета</button>
+      <button class="tab" data-tab="tariffs" role="tab">Тарифы</button>
+    </nav>
+
+    <!-- Вкладка 1: Квитанции и оплаты -->
+    <section class="tab-panel active" id="tab-invoices">
+      <div class="panel-grid">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Квитанции</h2>
+              <p class="muted">Расчёт по показаниям счётчиков и площади квартиры</p>
+            </div>
+            <div class="inline-controls">
+              <select id="filter-invoice-status" class="input input-sm">
+                <option value="">Все статусы</option>
+                <option value="unpaid">Не оплачены</option>
+                <option value="partial">Частично</option>
+                <option value="paid">Оплачены</option>
+              </select>
+              <input id="batch-period" type="month" class="input input-sm" value="2026-12" />
+              <button class="btn btn-primary btn-sm" id="btn-batch-generate">Сформировать за месяц</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Номер</th>
+                  <th>Лицевой счёт</th>
+                  <th>Период</th>
+                  <th>Срок</th>
+                  <th class="num">Начислено</th>
+                  <th class="num">Остаток</th>
+                  <th>Статус</th>
+                  <th class="num">Действия</th>
+                </tr>
+              </thead>
+              <tbody id="invoices-tbody">
+                <tr><td colspan="8" class="empty">Загрузка данных...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <aside class="card">
+          <div class="card-header">
+            <div>
+              <h2>Начисления по услугам</h2>
+              <p class="muted">Сводка по всем выставленным квитанциям</p>
+            </div>
+          </div>
+          <div id="service-breakdown" class="breakdown-list">
+            <p class="muted">Нет данных</p>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Вкладка 2: Передача показаний -->
+    <section class="tab-panel" id="tab-readings">
+      <div class="panel-grid readings-grid">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Новое показание</h2>
+              <p class="muted">Автоматический расчёт расхода и защита от некорректного ввода</p>
+            </div>
+          </div>
+          <form id="reading-form" class="form-stack">
+            <label class="field">
+              <span>Лицевой счёт</span>
+              <select id="reading-account" class="input" required></select>
+            </label>
+            <label class="field">
+              <span>Прибор учёта (счётчик)</span>
+              <select id="reading-meter" class="input" required></select>
+            </label>
+            <div class="info-box" id="reading-last-info">
+              Выберите счётчик, чтобы увидеть предыдущее показание.
+            </div>
+            <div class="form-row">
+              <label class="field">
+                <span>Расчётный период</span>
+                <input id="reading-period" type="month" class="input" value="2026-12" required />
+              </label>
+              <label class="field">
+                <span>Новое показание</span>
+                <input id="reading-value" type="number" step="0.001" min="0" class="input" placeholder="0.000" required />
+              </label>
+            </div>
+            <div class="delta-preview" id="reading-delta-preview"></div>
+            <button type="submit" class="btn btn-primary">Передать показание</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>История показаний</h2>
+              <p class="muted">Последние зафиксированные значения счётчиков</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Период</th>
+                  <th>Счётчик</th>
+                  <th>Услуга</th>
+                  <th class="num">Пред.</th>
+                  <th class="num">Текущее</th>
+                  <th class="num">Расход</th>
+                </tr>
+              </thead>
+              <tbody id="readings-tbody">
+                <tr><td colspan="6" class="empty">Нет переданных показаний</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Вкладка 3: Лицевые счета -->
+    <section class="tab-panel" id="tab-accounts">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Лицевые счета и приборы учёта</h2>
+            <p class="muted">Реестр абонентов и привязанных счётчиков</p>
+          </div>
+          <div class="inline-controls">
+            <input id="account-search" type="search" class="input input-sm" placeholder="Поиск по номеру, ФИО, адресу..." />
+            <button class="btn btn-secondary btn-sm" id="btn-open-meter-modal">+ Счётчик</button>
+            <button class="btn btn-primary btn-sm" id="btn-open-account-modal">+ Лицевой счёт</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Лицевой счёт</th>
+                <th>Владелец</th>
+                <th>Адрес</th>
+                <th class="num">Площадь</th>
+                <th class="num">Жильцов</th>
+                <th>Счётчики</th>
+                <th class="num">Квитанция</th>
+              </tr>
+            </thead>
+            <tbody id="accounts-tbody">
+              <tr><td colspan="7" class="empty">Загрузка...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Вкладка 4: Тарифы -->
+    <section class="tab-panel" id="tab-tariffs">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Действующие тарифы ЖКХ</h2>
+            <p class="muted">Ставки для расчёта квитанций по счётчикам, площади и жильцам</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Услуга</th>
+                <th>Тип расчёта</th>
+                <th>Ед. изм.</th>
+                <th class="num">Ставка (₸)</th>
+                <th class="num">Абонплата (₸)</th>
+                <th>Действует с</th>
+                <th>Статус</th>
+              </tr>
+            </thead>
+            <tbody id="tariffs-tbody">
+              <tr><td colspan="7" class="empty">Загрузка...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Модалка деталей квитанции -->
+  <div class="modal-backdrop hidden" id="modal-invoice-detail">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="detail-title">Квитанция</h3>
+        <button class="icon-btn" data-close-modal>&times;</button>
+      </div>
+      <div class="modal-body" id="detail-body"></div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-close-modal>Закрыть</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модалка оплаты квитанции -->
+  <div class="modal-backdrop hidden" id="modal-payment">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3>Внести оплату</h3>
+        <button class="icon-btn" data-close-modal>&times;</button>
+      </div>
+      <form id="payment-form">
+        <div class="modal-body form-stack">
+          <div class="info-box" id="payment-invoice-info"></div>
+          <input type="hidden" id="payment-invoice-id" />
+          <label class="field">
+            <span>Сумма оплаты (₸)</span>
+            <input id="payment-amount" type="number" step="0.01" min="0.01" class="input" required />
+          </label>
+          <label class="field">
+            <span>Способ оплаты</span>
+            <select id="payment-method" class="input">
+              <option value="kaspi">Kaspi.kz</option>
+              <option value="card">Банковская карта</option>
+              <option value="bank_transfer">Банковский перевод</option>
+              <option value="cash">Наличные (касса)</option>
+            </select>
+          </label>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal>Отмена</button>
+          <button type="submit" class="btn btn-primary">Подтвердить оплату</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Модалка нового лицевого счёта -->
+  <div class="modal-backdrop hidden" id="modal-account">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3>Новый лицевой счёт</h3>
+        <button class="icon-btn" data-close-modal>&times;</button>
+      </div>
+      <form id="account-form">
+        <div class="modal-body form-stack">
+          <label class="field">
+            <span>Номер лицевого счёта</span>
+            <input id="acc-number" class="input" placeholder="LS-1005" required />
+          </label>
+          <label class="field">
+            <span>ФИО владельца</span>
+            <input id="acc-owner" class="input" placeholder="Иванов Иван Иванович" required />
+          </label>
+          <label class="field">
+            <span>Адрес</span>
+            <input id="acc-address" class="input" placeholder="г. Алматы, ул. Сатпаева, д. 22, кв. 10" required />
+          </label>
+          <div class="form-row">
+            <label class="field">
+              <span>Площадь (м²)</span>
+              <input id="acc-area" type="number" step="0.1" min="1" class="input" value="58.0" required />
+            </label>
+            <label class="field">
+              <span>Жильцов</span>
+              <input id="acc-residents" type="number" min="1" class="input" value="2" required />
+            </label>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal>Отмена</button>
+          <button type="submit" class="btn btn-primary">Создать</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Модалка нового счётчика -->
+  <div class="modal-backdrop hidden" id="modal-meter">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3>Зарегистрировать счётчик</h3>
+        <button class="icon-btn" data-close-modal>&times;</button>
+      </div>
+      <form id="meter-form">
+        <div class="modal-body form-stack">
+          <label class="field">
+            <span>Лицевой счёт</span>
+            <select id="meter-account" class="input" required></select>
+          </label>
+          <label class="field">
+            <span>Вид услуги</span>
+            <select id="meter-service" class="input" required>
+              <option value="cold_water">Холодная вода</option>
+              <option value="hot_water">Горячая вода</option>
+              <option value="electricity">Электроэнергия</option>
+              <option value="gas">Газ</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Серийный номер</span>
+            <input id="meter-serial" class="input" placeholder="CW-2026-0099" required />
+          </label>
+          <label class="field">
+            <span>Начальное показание</span>
+            <input id="meter-initial" type="number" step="0.001" min="0" class="input" value="0.000" required />
+          </label>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal>Отмена</button>
+          <button type="submit" class="btn btn-primary">Сохранить</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
