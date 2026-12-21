@@ -9,7 +9,7 @@ class Settings:
     app_title: str = "Utility Billing API"
     app_description: str = (
         "Веб-сервис учёта коммунальных показаний, расчёта начислений и приёма оплат "
-        "(Билет №8 — Satbayev University)."
+        "(Билет №8 - Satbayev University)."
     )
     app_version: str = "1.0.0"
     api_prefix: str = "/api/v1"

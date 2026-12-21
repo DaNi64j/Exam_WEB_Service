@@ -5,7 +5,8 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI
-from fastapi.responses import FileResponse
+from fastapi.openapi.docs import get_redoc_html
+from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.config import settings
@@ -27,6 +28,7 @@ app = FastAPI(
     description=settings.app_description,
     version=settings.app_version,
     lifespan=lifespan,
+    redoc_url=None,
 )
 
 app.include_router(accounts.router, prefix=settings.api_prefix)
@@ -44,6 +46,16 @@ app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 def serve_dashboard() -> FileResponse:
     """Отдаёт главную страницу веб-интерфейса Utility Billing."""
     return FileResponse(STATIC_DIR / "index.html")
+
+
+@app.get("/redoc", include_in_schema=False)
+def serve_redoc() -> HTMLResponse:
+    """Отдаёт документацию ReDoc со стабильной версией CDN-скрипта."""
+    return get_redoc_html(
+        openapi_url=app.openapi_url or "/openapi.json",
+        title=f"{settings.app_title} - ReDoc",
+        redoc_js_url="https://cdn.jsdelivr.net/npm/redoc@2.1.5/bundles/redoc.standalone.js",
+    )
 
 
 @app.get(f"{settings.api_prefix}/health", tags=["Система"], summary="Проверка состояния сервиса")

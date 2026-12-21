@@ -202,10 +202,10 @@ def seed_database(reset: bool = False) -> None:
             ),
         )
 
-        # a3 — остаётся неоплаченной (unpaid)
+        # a3 - остаётся неоплаченной (unpaid)
         generate_invoice_for_account(db, a3.id, "2026-11")
 
-        # a4 — частичная оплата (partial)
+        # a4 - частичная оплата (partial)
         inv_nov_4 = generate_invoice_for_account(db, a4.id, "2026-11")
         record_payment(
             db,
@@ -218,7 +218,7 @@ def seed_database(reset: bool = False) -> None:
         )
 
         print("Демо-данные успешно загружены: 5 тарифов, 4 лицевых счёта, 12 счётчиков, квитанции за 2026-10 и 2026-11.")
-        print("Показания за 2026-12 внесены для LS-1001 и LS-1002 — можно сразу протестировать генерацию квитанций за 2026-12!")
+        print("Показания за 2026-12 внесены для LS-1001 и LS-1002 - можно сразу протестировать генерацию квитанций за 2026-12!")
     finally:
         db.close()
 

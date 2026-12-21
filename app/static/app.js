@@ -275,7 +275,7 @@ function renderReadingsTable() {
         <tr>
           <td><strong>${escapeHtml(r.period)}</strong></td>
           <td>${m ? escapeHtml(m.serial_number) : `#${r.meter_id}`}</td>
-          <td>${m ? escapeHtml(SERVICE_LABELS[m.service_type] || m.service_type) : "—"}</td>
+          <td>${m ? escapeHtml(SERVICE_LABELS[m.service_type] || m.service_type) : "-"}</td>
           <td class="num">${fmtQty(r.previous_value)}</td>
           <td class="num">${fmtQty(r.value)}</td>
           <td class="num"><strong>+${fmtQty(r.consumption)}</strong></td>
@@ -287,7 +287,7 @@ function renderReadingsTable() {
 
 function populateSelects() {
   const accOptions = state.accounts
-    .map((a) => `<option value="${a.id}">${escapeHtml(a.account_number)} — ${escapeHtml(a.owner_name)}</option>`)
+    .map((a) => `<option value="${a.id}">${escapeHtml(a.account_number)} - ${escapeHtml(a.owner_name)}</option>`)
     .join("");
 
   const readingAccSelect = document.getElementById("reading-account");
@@ -394,7 +394,7 @@ function showInvoiceDetails(invoiceId) {
   document.getElementById("detail-body").innerHTML = `
     <div class="info-box" style="margin-bottom: 14px;">
       <strong>Абонент:</strong> ${acc ? `${escapeHtml(acc.owner_name)} (${escapeHtml(acc.account_number)})` : `#${inv.account_id}`}<br>
-      <strong>Адрес:</strong> ${acc ? escapeHtml(acc.address) : "—"}<br>
+      <strong>Адрес:</strong> ${acc ? escapeHtml(acc.address) : "-"}<br>
       <strong>Оплатить до:</strong> ${escapeHtml(inv.due_date)} · <strong>Итого:</strong> ${fmtMoney(inv.total_amount)} · <strong>Остаток:</strong> ${fmtMoney(inv.balance_due)}
     </div>
     <table class="data-table">

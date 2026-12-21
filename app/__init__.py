@@ -1,1 +1,1 @@
-"""Utility Billing Web Service — Билет №8."""
+"""Utility Billing Web Service - Билет №8."""

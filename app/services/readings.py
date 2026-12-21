@@ -32,7 +32,7 @@ def submit_reading(db: Session, payload: MeterReadingCreate) -> MeterReading:
     if not meter.is_active:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Счётчик '{meter.serial_number}' деактивирован — приём показаний невозможен.",
+            detail=f"Счётчик '{meter.serial_number}' деактивирован - приём показаний невозможен.",
         )
 
     duplicate = db.scalar(
